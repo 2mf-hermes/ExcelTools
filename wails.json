@@ -7,8 +7,7 @@
   "frontend:dev:watcher": "npm run dev",
   "frontend:dev:serverUrl": "auto",
   "author": {
-    "name": "2MFs",
-    "email": "2mfs.dev@gmail.com"
+    "name": "2MFs"
   },
   "info": {
     "companyName": "2MFs",

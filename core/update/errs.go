@@ -4,7 +4,7 @@
 // security-critical paths (URL policy, digest verification, version ordering)
 // can be unit-tested in isolation.
 //
-// Design: docs/superpowers/specs/2026-10-03-auto-update-design.md
+// See checker.go and install_windows.go for the security policy it guards.
 package update
 
 import (
@@ -13,7 +13,7 @@ import (
 	"strings"
 )
 
-// Error codes. These extend the table in docs/DECISIONS.md.
+// Error codes returned to the UI.
 const (
 	CodeNet         = "E_NET"
 	CodeHTTP        = "E_HTTP"
