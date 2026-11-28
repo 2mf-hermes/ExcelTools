@@ -1,5 +1,4 @@
 // Package sheets merges multiple worksheets from one workbook into one sheet.
-// Behavior: docs/BEHAVIOR_SPEC.md Tool A (B-A01..B-A12).
 package sheets
 
 import (

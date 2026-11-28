@@ -53,7 +53,7 @@ If you start the app offline, the update check fails without an error dialog. Yo
 
 ### Use a release build
 
-Download the Windows portable build from [Releases](https://github.com/2mf-hermes/ExcelTools/releases), extract it, and run `ExcelTools.exe`. No installation is required. Settings are stored in `%AppData%\ExcelTools\settings.json`.
+Download the Windows portable build from [Releases](https://github.com/2mf-hermes/ExcelTools/releases), extract it, and run `ExcelTools.exe`. No installation is required. The same executable is also in [`build/bin`](build/bin). Settings are stored in `%AppData%\ExcelTools\settings.json`.
 
 ### Run from source
 
@@ -85,22 +85,13 @@ cd frontend; npm run test:i18n
 
 `wails build` writes the executable to `build/bin/ExcelTools.exe`. The packaging script puts the portable ZIP in `dist/`. Neither output directory is tracked in Git.
 
-## Project structure
-
-```text
-core/merge/       sheet and multi-file merge logic
-core/update/      update checks, downloads, verification, and install
-frontend/src/     React UI and localization
-platform/         filesystem and platform layer
-docs/             decisions, behavior specs, design, and release checklist
-scripts/          Windows packaging scripts
-```
-
 ## Contributing
 
-Issues and pull requests are welcome. Run the tests above before opening a pull request, and describe what changed and how you checked it.
+Issues and pull requests are welcome. Run the tests under Build and test before opening a pull request, and describe what changed and how you checked it.
 
-See [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md) for the release process.
+## License and third-party components
+
+This project is released under the MIT License. The Nunito font in the UI is distributed under the SIL Open Font License 1.1; the full text is in [`OFL.txt`](frontend/src/assets/fonts/OFL.txt).
 
 ## License
 

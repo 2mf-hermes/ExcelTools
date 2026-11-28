@@ -53,7 +53,7 @@ ExcelTools 在 Windows 上合併 Excel 工作表。合併不需連網，也不�
 
 ### 使用已發布版本
 
-從 [Releases](https://github.com/2mf-hermes/ExcelTools/releases) 下載 Windows 可攜版，解壓縮後直接執行 `ExcelTools.exe`，不需要安裝。設定檔位於 `%AppData%\ExcelTools\settings.json`。
+從 [Releases](https://github.com/2mf-hermes/ExcelTools/releases) 下載 Windows 可攜版，解壓縮後直接執行 `ExcelTools.exe`，不需要安裝；也可以從 [`build/bin`](build/bin) 取得同一份執行檔。設定檔位於 `%AppData%\ExcelTools\settings.json`。
 
 ### 從原始碼執行
 
@@ -85,20 +85,13 @@ cd frontend; npm run test:i18n
 
 `wails build` 將執行檔放在 `build/bin/ExcelTools.exe`。打包腳本將可攜版 ZIP 放在 `dist/`；兩個輸出目錄都不納入版本控制。
 
-## 專案結構
-
-```text
-core/merge/       工作表與多檔合併邏輯
-core/update/      更新檢查、下載、驗證與安裝
-frontend/src/     React 介面與多語系
-platform/         檔案系統與平台層
-docs/             決策、行為規格、設計與發布清單
-scripts/          Windows 打包腳本
-```
-
 ## 貢獻
 
-歡迎回報問題或提出 Pull Request。送出 PR 前，請執行上方測試，並在說明中寫下改了什麼、怎麼驗證。發布流程請參考 [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md)。
+歡迎回報問題或提出 Pull Request。送出 PR 前，請依「建置與測試」執行測試，並在說明中寫下改了什麼、怎麼驗證。
+
+## 授權與第三方元件
+
+本專案採用 MIT License。介面使用的 Nunito 字型依 SIL Open Font License 1.1 散布，授權全文見 [`OFL.txt`](frontend/src/assets/fonts/OFL.txt)。
 
 ## 授權
 
