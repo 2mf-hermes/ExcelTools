@@ -4,7 +4,7 @@
 
 ExcelTools combines Excel sheets on Windows. Merging works offline and leaves the original files unchanged.
 
-[![Version](https://img.shields.io/badge/version-0.5.0--m7-blue.svg)](https://github.com/2mf-hermes/ExcelTools/releases)
+[![Version](https://img.shields.io/badge/version-0.5.0--m8-blue.svg)](https://github.com/2mf-hermes/ExcelTools/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.25.0-00ADD8.svg?logo=go&logoColor=white)](https://go.dev/)
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg?logo=react&logoColor=black)](https://react.dev/)
@@ -20,6 +20,7 @@ ExcelTools combines Excel sheets on Windows. Merging works offline and leaves th
 - **Sheet combine** — combine several sheets from one workbook into one sheet.
 - **File combine** — select a sheet from each workbook and match columns by header or position.
 - **Sheet selection** — choose a sheet per file, or use one rule for all files: skip blank sheets automatically or use the Nth sheet.
+- **Data compare** — compare two sheets in the same workbook, or sheets from different workbooks. Differences come back as one table with the row, column, both values, and the cell on each side.
 - **Five languages** — 繁體中文, 简体中文, English, 日本語, and 한국어.
 - **Three themes** — light, dark, and system.
 
@@ -35,6 +36,11 @@ Say you have a workbook for each month and want one table with all the sales dat
 
 <img src="docs/screenshots/combine-file-en.png" alt="File combine and sheet selection" width="720" />
 <br/><sub>File combine: one shared rule or a sheet selected per file</sub>
+
+<br/><br/>
+
+<img src="docs/screenshots/compare-en.png" alt="Data compare result" width="720" />
+<br/><sub>Data compare: summary, row-by-row differences, and cell locations</sub>
 </div>
 
 ## Privacy and update connections

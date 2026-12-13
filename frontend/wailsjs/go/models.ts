@@ -1,5 +1,66 @@
 export namespace main {
 	
+	export class CompareSourceInput {
+	    path: string;
+	    sheet: string;
+	    headerRows: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new CompareSourceInput(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.path = source["path"];
+	        this.sheet = source["sheet"];
+	        this.headerRows = source["headerRows"];
+	    }
+	}
+	export class CompareRequest {
+	    sources: CompareSourceInput[];
+	    keyMode: string;
+	    keyColumn: number;
+	    columnMode: string;
+	    ignoreCase: boolean;
+	    keepSpaces: boolean;
+	    outputDir: string;
+	    save: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new CompareRequest(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.sources = this.convertValues(source["sources"], CompareSourceInput);
+	        this.keyMode = source["keyMode"];
+	        this.keyColumn = source["keyColumn"];
+	        this.columnMode = source["columnMode"];
+	        this.ignoreCase = source["ignoreCase"];
+	        this.keepSpaces = source["keepSpaces"];
+	        this.outputDir = source["outputDir"];
+	        this.save = source["save"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
 	export class SheetOverride {
 	    path: string;
 	    name: string;
@@ -115,6 +176,163 @@ export namespace model {
 	        this.updateCheck = source["updateCheck"];
 	    }
 	}
+	export class CompareColumnReport {
+	    header: string;
+	    index: number;
+	    letter: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new CompareColumnReport(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.header = source["header"];
+	        this.index = source["index"];
+	        this.letter = source["letter"];
+	    }
+	}
+	export class CompareDiff {
+	    kind: string;
+	    rowNo: number;
+	    rowLabel: string;
+	    column: string;
+	    values: string[];
+	    cells: string[];
+	    present: boolean[];
+	
+	    static createFrom(source: any = {}) {
+	        return new CompareDiff(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.kind = source["kind"];
+	        this.rowNo = source["rowNo"];
+	        this.rowLabel = source["rowLabel"];
+	        this.column = source["column"];
+	        this.values = source["values"];
+	        this.cells = source["cells"];
+	        this.present = source["present"];
+	    }
+	}
+	export class CompareSourceReport {
+	    alias: string;
+	    file: string;
+	    sheet: string;
+	    rows: number;
+	    cols: number;
+	    header: number;
+	    keyColumn: number;
+	    diffCount: number;
+	    columns: CompareColumnReport[];
+	
+	    static createFrom(source: any = {}) {
+	        return new CompareSourceReport(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.alias = source["alias"];
+	        this.file = source["file"];
+	        this.sheet = source["sheet"];
+	        this.rows = source["rows"];
+	        this.cols = source["cols"];
+	        this.header = source["header"];
+	        this.keyColumn = source["keyColumn"];
+	        this.diffCount = source["diffCount"];
+	        this.columns = this.convertValues(source["columns"], CompareColumnReport);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class CompareResult {
+	    success: boolean;
+	    message: string;
+	    outputPath: string;
+	    keyMode: string;
+	    keyHeader: string;
+	    keyColumn: number;
+	    headerRows: number;
+	    columnMode: string;
+	    sources: CompareSourceReport[];
+	    totalRows: number;
+	    totalCols: number;
+	    sameRows: number;
+	    diffRows: number;
+	    missingRows: number;
+	    missingCols: number;
+	    cellsCompared: number;
+	    diffCells: number;
+	    diffs: CompareDiff[];
+	    diffCount: number;
+	    truncated: boolean;
+	    durationMs: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new CompareResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.success = source["success"];
+	        this.message = source["message"];
+	        this.outputPath = source["outputPath"];
+	        this.keyMode = source["keyMode"];
+	        this.keyHeader = source["keyHeader"];
+	        this.keyColumn = source["keyColumn"];
+	        this.headerRows = source["headerRows"];
+	        this.columnMode = source["columnMode"];
+	        this.sources = this.convertValues(source["sources"], CompareSourceReport);
+	        this.totalRows = source["totalRows"];
+	        this.totalCols = source["totalCols"];
+	        this.sameRows = source["sameRows"];
+	        this.diffRows = source["diffRows"];
+	        this.missingRows = source["missingRows"];
+	        this.missingCols = source["missingCols"];
+	        this.cellsCompared = source["cellsCompared"];
+	        this.diffCells = source["diffCells"];
+	        this.diffs = this.convertValues(source["diffs"], CompareDiff);
+	        this.diffCount = source["diffCount"];
+	        this.truncated = source["truncated"];
+	        this.durationMs = source["durationMs"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
 	export class FileRef {
 	    path: string;
 	    name: string;

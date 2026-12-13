@@ -1,6 +1,7 @@
 // Package model holds domain types shared by merge tools and the UI bridge.
-// No OS, Wails, or Excel library dependencies.
 package model
+
+// No OS, Wails, or Excel library dependencies.
 
 // ToolID identifies a home-screen tool.
 type ToolID string
@@ -8,6 +9,7 @@ type ToolID string
 const (
 	ToolSheetCombine ToolID = "sheet-combine"
 	ToolFileCombine  ToolID = "file-combine"
+	ToolDataCompare  ToolID = "data-compare"
 )
 
 // FileStatus classifies an input file before or during merge.
@@ -208,4 +210,91 @@ func DefaultSettings() Settings {
 			"keepBaseOtherSheets": "true",
 		},
 	}
+}
+
+// CompareDiffKind classifies one difference found between sources.
+type CompareDiffKind string
+
+const (
+	// DiffValue means the same row and column hold different values.
+	DiffValue CompareDiffKind = "value"
+	// DiffMissingRow means the row exists in some sources but not in all.
+	DiffMissingRow CompareDiffKind = "missing-row"
+	// DiffMissingCol means the column exists in some sources but not in all.
+	DiffMissingCol CompareDiffKind = "missing-col"
+)
+
+// CompareDiff is one row of the aggregated difference table. Values and
+// Cells are index-aligned with CompareResult.Sources, so the table keeps the
+// same column order no matter how many sources take part.
+type CompareDiff struct {
+	Kind CompareDiffKind `json:"kind"`
+	// RowNo is the worksheet row number in the reference source, or in the
+	// first source that holds the row when it is missing elsewhere.
+	RowNo int `json:"rowNo"`
+	// RowLabel is the text used to pair the row (key value or row number).
+	RowLabel string `json:"rowLabel"`
+	// Column is the unified column label shown in the UI.
+	Column string `json:"column"`
+	// Values holds the value of each source, formatted as Excel shows it.
+	Values []string `json:"values"`
+	// Cells holds "Sheet!D12" per source; empty where the cell is absent.
+	Cells []string `json:"cells"`
+	// Present marks the sources that hold this row and column.
+	Present []bool `json:"present"`
+}
+
+// CompareSourceReport describes one source taking part in a run.
+type CompareSourceReport struct {
+	Alias  string `json:"alias"`
+	File   string `json:"file"`
+	Sheet  string `json:"sheet"`
+	Rows   int    `json:"rows"`
+	Cols   int    `json:"cols"`
+	Header int    `json:"header"`
+	// KeyColumn is the 1-based column used to pair rows; 0 in position mode.
+	KeyColumn int `json:"keyColumn"`
+	// DiffCount is how many differences touch this source.
+	DiffCount int `json:"diffCount"`
+	// Columns lists the worksheet's columns for the header-mapping table.
+	Columns []CompareColumnReport `json:"columns"`
+}
+
+// CompareColumnReport maps one unified column back to a source column.
+type CompareColumnReport struct {
+	Header string `json:"header"`
+	Index  int    `json:"index"`
+	Letter string `json:"letter"`
+}
+
+// CompareResult is the outcome of a comparison run.
+type CompareResult struct {
+	Success    bool   `json:"success"`
+	Message    string `json:"message"`
+	OutputPath string `json:"outputPath"`
+	KeyMode    string `json:"keyMode"`
+	// KeyHeader is the header text of the pairing column, empty when unnamed.
+	KeyHeader  string `json:"keyHeader"`
+	KeyColumn  int    `json:"keyColumn"`
+	HeaderRows int    `json:"headerRows"`
+	ColumnMode string `json:"columnMode"`
+
+	Sources []CompareSourceReport `json:"sources"`
+
+	TotalRows   int `json:"totalRows"`
+	TotalCols   int `json:"totalCols"`
+	SameRows    int `json:"sameRows"`
+	DiffRows    int `json:"diffRows"`
+	MissingRows int `json:"missingRows"`
+	MissingCols int `json:"missingCols"`
+
+	CellsCompared int `json:"cellsCompared"`
+	DiffCells     int `json:"diffCells"`
+
+	// Diffs is capped for the UI (see Truncated); the report file always
+	// holds the full table.
+	Diffs      []CompareDiff `json:"diffs"`
+	DiffCount  int           `json:"diffCount"`
+	Truncated  bool          `json:"truncated"`
+	DurationMs int64         `json:"durationMs"`
 }

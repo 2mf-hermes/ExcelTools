@@ -52,6 +52,21 @@ export function IconFiles({ className }: Props) {
   );
 }
 
+/** Two sheets facing each other with a difference marker between them. */
+export function IconCompare({ className }: Props) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="2.5" y="4" width="8" height="16" rx="1.5" fill="currentColor" opacity="0.22" />
+      <rect x="13.5" y="4" width="8" height="16" rx="1.5" fill="currentColor" opacity="0.22" />
+      <rect x="2.5" y="4" width="8" height="16" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <rect x="13.5" y="4" width="8" height="16" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M2.5 8h8M13.5 8h8M2.5 12h8M13.5 12h8" stroke="currentColor" strokeWidth="1.1" opacity="0.85" />
+      <circle cx="12" cy="13" r="2.6" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M12 11.4v1.6M12 14.6v.01" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function IconChecklist({ className }: Props) {
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true">

@@ -4,7 +4,7 @@
 
 ExcelTools 在 Windows 上合并 Excel 工作表。合并不需要联网，也不会修改源文件。
 
-[![Version](https://img.shields.io/badge/version-0.5.0--m7-blue.svg)](https://github.com/2mf-hermes/ExcelTools/releases)
+[![Version](https://img.shields.io/badge/version-0.5.0--m8-blue.svg)](https://github.com/2mf-hermes/ExcelTools/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.25.0-00ADD8.svg?logo=go&logoColor=white)](https://go.dev/)
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg?logo=react&logoColor=black)](https://react.dev/)
@@ -20,6 +20,7 @@ ExcelTools 在 Windows 上合并 Excel 工作表。合并不需要联网，也�
 - **工作表合并**：将同一工作簿中的多个工作表合并为一张表。
 - **多文件合并**：从多个工作簿中选择工作表，可按列标题或列位置对齐。
 - **工作表选择**：可以为每个文件单独指定工作表，也可以统一选择自动跳过空白工作表，或指定第 N 个工作表。
+- **数据比对**：可以比对同一文件中的两个工作表，也可以比对不同文件的工作表。差异汇总成一张比对表，列出列、行、双方的数值与单元格位置。
 - **五种语言**：繁體中文、简体中文、English、日本語、한국어。
 - **三种外观**：浅色、深色、跟随系统。
 
@@ -35,6 +36,11 @@ ExcelTools 在 Windows 上合并 Excel 工作表。合并不需要联网，也�
 
 <img src="docs/screenshots/combine-file-cn.png" alt="多文件合并与工作表选择" width="720" />
 <br/><sub>多文件合并：统一规则与逐文件选择工作表</sub>
+
+<br/><br/>
+
+<img src="docs/screenshots/compare-cn.png" alt="数据比对结果" width="720" />
+<br/><sub>数据比对：摘要、逐条差异与单元格位置</sub>
 </div>
 
 ## 隐私与更新连接

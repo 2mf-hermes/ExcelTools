@@ -16,6 +16,7 @@ type App struct {
 	settings model.Settings
 	sheet    sheetJob
 	fileJob  fileJob
+	cmpJob   compareJob
 	upd      updater
 
 	// emit publishes a frontend event. nil means the real Wails runtime; tests
@@ -35,7 +36,7 @@ func (a *App) startup(ctx context.Context) {
 }
 
 // appVersion is the single source of truth for displayed version.
-const appVersion = "0.5.0-m7"
+const appVersion = "0.5.0-m8"
 
 // Health returns a simple liveness payload for the UI shell.
 func (a *App) Health() map[string]string {

@@ -252,6 +252,10 @@ input:focus-visible {
   background: linear-gradient(145deg, #5ac8fa, #0a84ff);
 }
 
+.tool-icon-compare {
+  background: linear-gradient(145deg, #ffb340, #ff7a00);
+}
+
 .tool-icon svg {
   width: 22px;
   height: 22px;

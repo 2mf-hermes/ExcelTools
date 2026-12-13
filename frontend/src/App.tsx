@@ -20,6 +20,7 @@ import {
 } from "./i18n";
 import {
   IconCloudDown,
+  IconCompare,
   IconFiles,
   IconGlobe,
   IconMoon,
@@ -28,10 +29,11 @@ import {
 } from "./components/ToolIcons";
 import { SheetCombinePage } from "./pages/SheetCombinePage";
 import { FileCombinePage } from "./pages/FileCombinePage";
+import { ComparePage } from "./pages/ComparePage";
 import "./App.css";
 
 type ThemeMode = "system" | "light" | "dark";
-type Screen = "home" | "settings" | "sheet" | "file";
+type Screen = "home" | "settings" | "sheet" | "file" | "compare";
 
 /**
  * Payload of the "update:progress" event. Declared here because it only ever
@@ -211,6 +213,7 @@ function App() {
   const headerTitle = useMemo(() => {
     if (screen === "sheet") return tr("toolSheetTitle");
     if (screen === "file") return tr("toolFileTitle");
+    if (screen === "compare") return tr("toolCompareTitle");
     if (screen === "settings") return tr("settings");
     return tr("appTitle");
   }, [screen, tr]);
@@ -272,12 +275,28 @@ function App() {
                   </span>
                 </button>
               </li>
+              <li>
+                <button type="button" className="tool-card" onClick={() => setScreen("compare")}>
+                  <span className="tool-icon tool-icon-compare" aria-hidden="true">
+                    <IconCompare />
+                  </span>
+                  <span className="tool-body">
+                    <h2>{tr("toolCompareTitle")}</h2>
+                    <p>{tr("toolCompareDesc")}</p>
+                  </span>
+                  <span className="badge">{tr("badgeCompareReady")}</span>
+                  <span className="tool-chevron" aria-hidden="true">
+                    ›
+                  </span>
+                </button>
+              </li>
             </ul>
           </>
         )}
 
         {screen === "sheet" && <SheetCombinePage locale={locale} />}
         {screen === "file" && <FileCombinePage locale={locale} />}
+        {screen === "compare" && <ComparePage locale={locale} />}
 
         {screen === "settings" && (
           <>

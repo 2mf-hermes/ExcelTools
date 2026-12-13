@@ -1,15 +1,14 @@
 /**
- * Localization key parity check. Run: npm run test:i18n
- * Fails if any locale misses a key present in English.
+ * Localization key parity check: every locale must define every key listed in I18N_KEYS.
  */
+import { describe, expect, it } from "vitest";
 import { I18N_KEYS, LOCALES, missingI18nKeys } from "./index.ts";
 
-const missing = missingI18nKeys();
-if (missing.length > 0) {
-  console.error("Missing i18n keys:");
-  for (const m of missing) {
-    console.error(`  ${m.locale}: ${m.keys.join(", ")}`);
-  }
-  process.exit(1);
-}
-console.log(`i18n OK: ${LOCALES.length} locales × ${I18N_KEYS.length} keys`);
+describe("i18n", () => {
+  it(`defines all ${I18N_KEYS.length} keys in every locale`, () => {
+    const missing = missingI18nKeys();
+    const detail = missing.map((m) => `  ${m.locale}: ${m.keys.join(", ")}`).join("\n");
+    expect(detail).toBe("");
+    expect(LOCALES.length).toBeGreaterThanOrEqual(5);
+  });
+});

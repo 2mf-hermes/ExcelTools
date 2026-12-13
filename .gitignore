@@ -8,6 +8,9 @@ dist/
 node_modules/
 frontend/dist/
 
+# npm install fingerprint, rewritten on every install
+frontend/package.json.md5
+
 # --- App runtime / user data ---
 settings.json
 *.local

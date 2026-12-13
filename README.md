@@ -4,7 +4,7 @@
 
 ExcelTools 在 Windows 上合併 Excel 工作表。合併不需連網，也不會修改來源檔案。
 
-[![Version](https://img.shields.io/badge/version-0.5.0--m7-blue.svg)](https://github.com/2mf-hermes/ExcelTools/releases)
+[![Version](https://img.shields.io/badge/version-0.5.0--m8-blue.svg)](https://github.com/2mf-hermes/ExcelTools/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.25.0-00ADD8.svg?logo=go&logoColor=white)](https://go.dev/)
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg?logo=react&logoColor=black)](https://react.dev/)
@@ -20,6 +20,7 @@ ExcelTools 在 Windows 上合併 Excel 工作表。合併不需連網，也不�
 - **工作表合併**：將同一個活頁簿中的多個工作表合併成一張表。
 - **多檔合併**：從多個活頁簿選取要合併的工作表，可依欄位標題或位置對齊。
 - **工作表選擇**：可為每個檔案單獨指定工作表，也可套用統一規則：自動跳過空白工作表，或選擇第 N 個工作表。
+- **資料比對**：同一個檔案的兩個工作表，或不同檔案的工作表，都能互相比對。差異會彙整成一張比對表，列出欄、列、兩邊的值與儲存格位置。
 - **五種語言**：繁體中文、簡體中文、English、日本語、한국어。
 - **三種外觀**：淺色、深色、跟隨系統。
 
@@ -35,6 +36,11 @@ ExcelTools 在 Windows 上合併 Excel 工作表。合併不需連網，也不�
 
 <img src="docs/screenshots/combine-file-tw.png" alt="多檔合併與工作表選擇" width="720" />
 <br/><sub>多檔合併：統一規則與逐檔工作表選擇</sub>
+
+<br/><br/>
+
+<img src="docs/screenshots/compare-tw.png" alt="資料比對結果" width="720" />
+<br/><sub>資料比對：摘要、逐筆差異與儲存格位置</sub>
 </div>
 
 ## 隱私與更新連線

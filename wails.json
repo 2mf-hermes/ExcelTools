@@ -12,7 +12,7 @@
   "info": {
     "companyName": "2MFs",
     "productName": "ExcelTools",
-    "productVersion": "0.5.0.7",
+    "productVersion": "0.5.0.8",
     "copyright": "Copyright (c) 2026 2MFs",
     "comments": "Local-first Excel tool collection. Builds on the 0.5.0-m7 milestone; the numeric file version uses the .7 suffix for m7."
   }

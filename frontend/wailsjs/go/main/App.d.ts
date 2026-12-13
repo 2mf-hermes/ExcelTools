@@ -3,6 +3,8 @@
 import {model} from '../models';
 import {main} from '../models';
 
+export function CancelCompare():Promise<boolean>;
+
 export function CancelFileMerge():Promise<boolean>;
 
 export function CancelSheetMerge():Promise<boolean>;
@@ -12,6 +14,10 @@ export function CheckForUpdates():Promise<model.UpdateCheckResult>;
 export function CheckForUpdatesOnStartup():Promise<model.UpdateCheckResult>;
 
 export function ClassifyPaths(arg1:Array<string>):Promise<Array<model.FileRef>>;
+
+export function ComparePreview(arg1:main.CompareRequest):Promise<model.CompareResult>;
+
+export function CompareRun(arg1:main.CompareRequest):Promise<model.CompareResult>;
 
 export function DirWritable(arg1:string):Promise<boolean>;
 
