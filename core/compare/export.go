@@ -49,7 +49,7 @@ func writeReport(ctx context.Context, path string, rd *reportData) error {
 	if err := writeSummary(f, rd); err != nil {
 		return err
 	}
-	if err := writeDetails(f, rd); err != nil {
+	if err := writeDetails(ctx, f, rd); err != nil {
 		return err
 	}
 	if err := writeColumnMap(f, rd); err != nil {
@@ -62,6 +62,7 @@ func writeReport(ctx context.Context, path string, rd *reportData) error {
 	if err != nil {
 		return fmt.Errorf("E_PERM: create temp: %s", shortErr(err))
 	}
+	defer fs.RemoveIfExists(tmp)
 	if err := f.SaveAs(tmp); err != nil {
 		_ = fs.RemoveIfExists(tmp)
 		return fmt.Errorf("E_PERM: save report: %s", shortErr(err))
@@ -236,7 +237,7 @@ func sectionRows(rows [][]interface{}) []int {
 	return out
 }
 
-func writeDetails(f *excelize.File, rd *reportData) error {
+func writeDetails(ctx context.Context, f *excelize.File, rd *reportData) error {
 	if _, err := f.NewSheet(sheetDetail); err != nil {
 		return fmt.Errorf("E_INTERNAL: add sheet: %s", shortErr(err))
 	}
@@ -244,19 +245,28 @@ func writeDetails(f *excelize.File, rd *reportData) error {
 	n := len(rd.grids)
 
 	header := []interface{}{"#", "差異類型", "列號", "列", "欄位"}
-	for _, s := range rd.res.Sources {
-		header = append(header, s.Alias)
+	for i, s := range rd.res.Sources {
+		header = append(header, fmt.Sprintf("%d 值 · %s", i+1, s.Alias))
 	}
-	for _, s := range rd.res.Sources {
-		header = append(header, s.Alias+" 位置")
-	}
-	if err := f.SetSheetRow(sheetDetail, "A1", &header); err != nil {
-		return fmt.Errorf("E_PERM: write header: %s", shortErr(err))
+	for i, s := range rd.res.Sources {
+		header = append(header, fmt.Sprintf("%d 位置 · %s", i+1, s.Alias))
 	}
 	lastCol, _ := excelize.ColumnNumberToName(len(header))
-	_ = f.SetCellStyle(sheetDetail, "A1", lastCol+"1", st.head)
-	_ = f.SetRowHeight(sheetDetail, 1, 30)
-
+	sw, err := f.NewStreamWriter(sheetDetail)
+	if err != nil {
+		return err
+	}
+	if err := sw.SetPanes(&excelize.Panes{Freeze: true, Split: true, XSplit: 1, YSplit: 1, TopLeftCell: "B2", ActivePane: "bottomRight"}); err != nil {
+		return err
+	}
+	for _, w := range [][3]int{{1, 1, 6}, {2, 2, 11}, {3, 3, 7}, {4, 5, 20}, {6, len(header), 22}} {
+		if err := sw.SetColWidth(w[0], w[1], float64(w[2])); err != nil {
+			return err
+		}
+	}
+	if err := sw.SetRow("A1", header, excelize.RowOpts{Height: 30, StyleID: st.head}); err != nil {
+		return err
+	}
 	for i, d := range rd.diffs {
 		row := make([]interface{}, 0, len(header))
 		row = append(row, i+1, kindLabel(d.Kind), rowNoOrBlank(d), d.RowLabel, d.Column)
@@ -275,31 +285,25 @@ func writeDetails(f *excelize.File, rd *reportData) error {
 			row = append(row, "")
 		}
 		cell, _ := excelize.CoordinatesToCellName(1, i+2)
-		if err := f.SetSheetRow(sheetDetail, cell, &row); err != nil {
-			return fmt.Errorf("E_PERM: write detail: %s", shortErr(err))
+		if i%256 == 0 {
+			if err := ctxErr(ctx); err != nil {
+				return err
+			}
 		}
 		style := st.border
 		if d.Kind != model.DiffValue {
 			style = st.warn
 		}
-		_ = f.SetCellStyle(sheetDetail, fmt.Sprintf("A%d:%s%d", i+2, lastCol, i+2), fmt.Sprintf("A%d:%s%d", i+2, lastCol, i+2), style)
+		if err := sw.SetRow(cell, row, excelize.RowOpts{StyleID: style}); err != nil {
+			return fmt.Errorf("E_PERM: write detail: %w", err)
+		}
 	}
-
-	if err := f.SetPanes(sheetDetail, &excelize.Panes{
-		Freeze: true, Split: true, XSplit: 1, YSplit: 1, TopLeftCell: "B2", ActivePane: "bottomRight",
-	}); err != nil {
-		return fmt.Errorf("E_INTERNAL: freeze: %s", shortErr(err))
+	if len(rd.diffs) > 0 {
+		if err := sw.AddTable(&excelize.Table{Range: fmt.Sprintf("A1:%s%d", lastCol, len(rd.diffs)+1), Name: "ComparisonDetails"}); err != nil {
+			return err
+		}
 	}
-	_ = f.AutoFilter(sheetDetail, fmt.Sprintf("A1:%s1", lastCol), nil)
-	_ = f.SetColWidth(sheetDetail, "A", "A", 6)
-	_ = f.SetColWidth(sheetDetail, "B", "B", 11)
-	_ = f.SetColWidth(sheetDetail, "C", "C", 7)
-	_ = f.SetColWidth(sheetDetail, "D", "E", 20)
-	for i := 0; i < n*2; i++ {
-		col, _ := excelize.ColumnNumberToName(6 + i)
-		_ = f.SetColWidth(sheetDetail, col, col, 22)
-	}
-	return nil
+	return sw.Flush()
 }
 
 func writeColumnMap(f *excelize.File, rd *reportData) error {

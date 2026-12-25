@@ -252,11 +252,12 @@ export function ComparePage({ locale }: Props) {
     }
     setRunning(true);
     setError(null);
-    if (save) setResult(null);
+    setResult(null);
     try {
       const data = save ? await CompareRun(request) : await ComparePreview(request);
       if (!data.success) {
-        setError(data.message || tr("cmpNoDiff"));
+        const msg = data.message || "E_COMPARE";
+        setError(msg.startsWith("E_LIMIT") ? `${tr("cmpLimit")} (${msg})` : msg.startsWith("E_COMPARE") ? `${tr("cmpFailed")} (${msg})` : msg);
         if (!save) setResult(null);
       } else {
         setResult({ data, exported: save ? data.outputPath : "" });

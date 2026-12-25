@@ -4,7 +4,7 @@
 
 ExcelTools 在 Windows 上合并 Excel 工作表。合并不需要联网，也不会修改源文件。
 
-[![Version](https://img.shields.io/badge/version-0.5.0--m8-blue.svg)](https://github.com/2mf-hermes/ExcelTools/releases)
+[![Version](https://img.shields.io/badge/version-0.5.0--m9-blue.svg)](https://github.com/2mf-hermes/ExcelTools/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.25.0-00ADD8.svg?logo=go&logoColor=white)](https://go.dev/)
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg?logo=react&logoColor=black)](https://react.dev/)

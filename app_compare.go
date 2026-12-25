@@ -94,7 +94,14 @@ func (a *App) CompareRun(req CompareRequest) (*model.CompareResult, error) {
 	return a.runCompare(req, true)
 }
 
-func (a *App) runCompare(req CompareRequest, save bool) (*model.CompareResult, error) {
+func (a *App) runCompare(req CompareRequest, save bool) (result *model.CompareResult, failure error) {
+	phase := "validation"
+	defer func() {
+		if recover() != nil {
+			result = &model.CompareResult{Success: false, Message: "E_COMPARE: " + phase}
+			failure = nil
+		}
+	}()
 	sources, err := compareSources(req)
 	if err != nil {
 		return nil, err
@@ -147,6 +154,7 @@ func (a *App) runCompare(req CompareRequest, save bool) (*model.CompareResult, e
 	}
 
 	progress := func(ev model.ProgressEvent) {
+		phase = ev.Phase
 		if a.ctx == nil {
 			return
 		}

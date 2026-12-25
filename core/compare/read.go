@@ -12,6 +12,7 @@
 package compare
 
 import (
+	"context"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -40,29 +41,32 @@ type ProgressFunc func(ev model.ProgressEvent)
 
 // grid is the normalised content of one worksheet.
 type grid struct {
-	src    Source
-	sheet  string // resolved worksheet name
-	width  int
-	labels []string   // header text per column, as written in the sheet
-	hcells []string   // canonical header key per column, for matching
-	rows   [][]string // data rows, each exactly width long
-	rowNo  []int      // worksheet row number of each data row
-	header int        // 1-based worksheet row holding the header, 0 = none
+	src       Source
+	sheet     string // resolved worksheet name
+	width     int
+	labels    []string          // header text per column, as written in the sheet
+	hcells    []string          // canonical header key per column, for matching
+	rows      [][]string        // raw rows for keys and reporting
+	formatted map[[2]int]string // only cells whose displayed value differs
+	rowNo     []int             // worksheet row number of each data row
+	header    int               // 1-based worksheet row holding the header, 0 = none
 }
 
 type reader struct {
-	books map[string]*excelize.File
+	books            map[string]*excelize.File
+	ctx              context.Context
+	cells, textBytes int
 }
 
 func newReader() *reader {
-	return &reader{books: map[string]*excelize.File{}}
+	return &reader{ctx: context.Background(), books: map[string]*excelize.File{}}
 }
 
 func (r *reader) open(path string) (*excelize.File, error) {
 	if f, ok := r.books[path]; ok {
 		return f, nil
 	}
-	f, err := excelize.OpenFile(path)
+	f, err := excelize.OpenFile(path, excelize.Options{UnzipSizeLimit: 512 << 20, UnzipXMLSizeLimit: 8 << 20})
 	if err != nil {
 		return nil, err
 	}
@@ -74,20 +78,6 @@ func (r *reader) closeAll() {
 	for _, f := range r.books {
 		_ = f.Close()
 	}
-}
-
-// text returns the formatted value of a cell, the way Excel shows it, so a
-// date reads as a date rather than as its serial number.
-func (r *reader) text(src Source, sheet string, row, col int) (string, error) {
-	f := r.books[src.Path]
-	if f == nil {
-		return "", fmt.Errorf("E_FORMAT: workbook is not open")
-	}
-	addr, err := excelize.CoordinatesToCellName(col, row)
-	if err != nil {
-		return "", err
-	}
-	return f.GetCellValue(sheet, addr)
 }
 
 // load reads one worksheet into a grid. An empty sheet name means "pick one":
@@ -121,6 +111,9 @@ func (r *reader) load(src Source, opts Options) (*grid, error) {
 			if gerr == nil {
 				return g, nil
 			}
+			if !strings.HasPrefix(gerr.Error(), "E_EMPTY:") {
+				return nil, gerr
+			}
 			if firstErr == nil {
 				firstErr = gerr
 			}
@@ -131,81 +124,121 @@ func (r *reader) load(src Source, opts Options) (*grid, error) {
 
 // parse turns one worksheet into a grid.
 func (r *reader) parse(f *excelize.File, src Source, sheet string, opts Options) (*grid, error) {
-	raw, err := f.GetRows(sheet, excelize.Options{RawCellValue: true})
+	// Stop before building a dense rectangle. Count worksheet coordinates (including
+	// gaps) for the row limit, but retain only non-empty rows.
+	it, err := f.Rows(sheet)
 	if err != nil {
-		return nil, fmt.Errorf("E_FORMAT: read %s: %s", sheet, shortErr(err))
+		return nil, fmt.Errorf("E_FORMAT: read worksheet: %w", err)
 	}
-	if len(raw) > maxCompareRows {
-		raw = raw[:maxCompareRows]
-	}
-
-	width := 0
-	for _, row := range raw {
-		if len(row) > width {
-			width = len(row)
-		}
-	}
-	if width > maxCompareCols {
-		width = maxCompareCols
-	}
-	// A single stray cell far right would otherwise pad the table with empty
-	// columns and inflate every later comparison.
-	for width > 0 {
-		empty := true
-		for _, row := range raw {
-			if width-1 < len(row) && strings.TrimSpace(row[width-1]) != "" {
-				empty = false
-				break
+	defer it.Close()
+	var raw [][]string
+	var numbers []int
+	width, header, line, bytes := 0, opts.HeaderRows, 0, 0
+	for it.Next() {
+		line++
+		if line%256 == 0 {
+			if err := ctxErr(r.ctx); err != nil {
+				return nil, err
 			}
 		}
-		if !empty {
-			break
+		row, e := it.Columns(excelize.Options{RawCellValue: true})
+		if e != nil {
+			return nil, fmt.Errorf("E_FORMAT: row %d: %w", line, e)
 		}
-		width--
-	}
-	if width == 0 || len(raw) == 0 {
-		return nil, fmt.Errorf("E_EMPTY: %s / %s", filepath.Base(src.Path), sheet)
-	}
-
-	header := 0
-	if opts.HeaderRows >= 1 {
-		if opts.HeaderRows <= len(raw) {
-			header = opts.HeaderRows
-		}
-	} else {
-		for i, row := range raw {
-			if rowHasAny(row) {
-				header = i + 1
-				break
-			}
-		}
-	}
-
-	g := &grid{src: src, sheet: sheet, width: width, header: header}
-	g.labels = make([]string, width)
-	if header > 0 {
-		hrow := raw[header-1]
-		for c := 0; c < width && c < len(hrow); c++ {
-			g.labels[c] = strings.TrimSpace(hrow[c])
-		}
-	}
-
-	start := header // 0-based index of the first data row
-	for i := start; i < len(raw); i++ {
-		row := make([]string, width)
-		n := len(raw[i])
-		if n > width {
-			n = width
-		}
-		copy(row, raw[i][:n])
 		if !rowHasAny(row) {
 			continue
 		}
+		for len(row) > 0 && strings.TrimSpace(row[len(row)-1]) == "" {
+			row = row[:len(row)-1]
+		}
+		if line > maxCompareRows || len(row) > maxCompareCols {
+			return nil, fmt.Errorf("E_LIMIT: worksheet exceeds %d rows or %d columns", maxCompareRows, maxCompareCols)
+		}
+		if header == 0 {
+			header = line
+		}
+		width = max(width, len(row))
+		for _, s := range row {
+			bytes += len(s)
+		}
+		if r.cells+(len(raw)+1)*width > 4000000 || r.textBytes+bytes > 128<<20 {
+			return nil, fmt.Errorf("E_LIMIT: split input (4M cells or 128 MiB text per comparison)")
+		}
+		raw = append(raw, row)
+		numbers = append(numbers, line)
+	}
+	if err := it.Error(); err != nil {
+		return nil, fmt.Errorf("E_FORMAT: read worksheet: %w", err)
+	}
+	if len(raw) == 0 {
+		return nil, fmt.Errorf("E_EMPTY: no data")
+	}
+	g := &grid{src: src, sheet: sheet, width: width, header: header}
+	g.labels = make([]string, width)
+	for i, row := range raw {
+		if numbers[i] == header {
+			for c, v := range row {
+				g.labels[c] = strings.TrimSpace(v)
+			}
+		}
+		if numbers[i] <= header {
+			continue
+		}
+		if len(row) < width {
+			row = append(row, make([]string, width-len(row))...)
+		}
 		g.rows = append(g.rows, row)
-		g.rowNo = append(g.rowNo, i+1)
+		g.rowNo = append(g.rowNo, numbers[i])
 	}
 	if len(g.rows) == 0 {
 		return nil, fmt.Errorf("E_EMPTY: %s / %s has no data rows", filepath.Base(src.Path), sheet)
+	}
+	r.cells += len(raw) * width
+	r.textBytes += bytes
+	// A second streaming pass avoids loading the entire worksheet object graph
+	// through random GetCellValue calls. Keep raw keys and raw report values.
+	formatted, err := f.Rows(sheet)
+	if err != nil {
+		return nil, err
+	}
+	defer formatted.Close()
+	g.formatted = make(map[[2]int]string)
+	line = 0
+	ri := 0
+	for formatted.Next() {
+		line++
+		if line%256 == 0 {
+			if err := ctxErr(r.ctx); err != nil {
+				return nil, err
+			}
+		}
+		row, e := formatted.Columns()
+		if e != nil {
+			return nil, fmt.Errorf("E_FORMAT: display row %d: %w", line, e)
+		}
+		if ri >= len(g.rows) || line != g.rowNo[ri] {
+			continue
+		}
+		for c, rawValue := range g.rows[ri] {
+			v := ""
+			if c < len(row) {
+				v = row[c]
+			}
+			if rawValue != v {
+				r.textBytes += len(v) + 64
+				if r.textBytes > 128<<20 {
+					return nil, fmt.Errorf("E_LIMIT: split formatted data")
+				}
+				g.formatted[[2]int{ri, c}] = v
+			}
+		}
+		ri++
+	}
+	if err := formatted.Error(); err != nil {
+		return nil, err
+	}
+	if ri != len(g.rows) {
+		return nil, fmt.Errorf("E_FORMAT: incomplete formatted rows")
 	}
 	return g, nil
 }
@@ -232,9 +265,9 @@ func canonicalHeaders(labels []string, ignoreCase bool) []string {
 		}
 		count := seen[key]
 		seen[key] = count + 1
-		if count > 0 {
-			key = fmt.Sprintf("%s#%d", key, count+1)
-		}
+		// Prefix every occurrence, including the first. A literal x#2 can
+		// never alias the second x, even after case folding.
+		key = fmt.Sprintf("%d:%s", count, key)
 		out[i] = key
 	}
 	return out

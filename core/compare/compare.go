@@ -78,7 +78,11 @@ func Run(ctx context.Context, opts Options, progress ProgressFunc) (*model.Compa
 		}
 	}
 
+	if len(opts.Sources) > 64 {
+		return nil, fmt.Errorf("E_LIMIT: use at most 64 sources")
+	}
 	rd := newReader()
+	rd.ctx = ctx
 	defer rd.closeAll()
 
 	grids := make([]*grid, len(opts.Sources))
@@ -96,6 +100,10 @@ func Run(ctx context.Context, opts Options, progress ProgressFunc) (*model.Compa
 			return nil, err
 		}
 		grids[i] = g
+		if i+1 == len(grids) || opts.Sources[i+1].Path != src.Path {
+			rd.closeAll()
+			clear(rd.books)
+		}
 	}
 
 	p := buildPlan(grids, opts, colMode)
@@ -126,6 +134,9 @@ func Run(ctx context.Context, opts Options, progress ProgressFunc) (*model.Compa
 			k := keys(si, g, ri)
 			slot, ok := rowIndex[k]
 			if !ok {
+				if len(rowKeyList) >= 4000000/len(grids) {
+					return nil, fmt.Errorf("E_LIMIT: split row groups")
+				}
 				slot = len(rowKeyList)
 				rowIndex[k] = slot
 				rowKeyList = append(rowKeyList, k)
@@ -153,14 +164,32 @@ func Run(ctx context.Context, opts Options, progress ProgressFunc) (*model.Compa
 	res.MissingCols = p.missingCols
 	srcDiffs := make([]int, len(grids))
 
-	diffs := make([]model.CompareDiff, 0, 64)
-	reportDiffs := make([]model.CompareDiff, 0, 256)
+	limit := opts.MaxUIDiffs
+	if limit <= 0 {
+		limit = defaultMaxUIDiffs
+	}
+	diffs := make([]model.CompareDiff, 0, min(limit, 64))
+	var reportDiffs []model.CompareDiff
+	previewBytes, reportBytes := 0, 0
 	addDiff := func(d model.CompareDiff) {
 		res.DiffCount++
-		if len(reportDiffs) < maxReportDiffs {
-			reportDiffs = append(reportDiffs, d)
+		size := 128 + 64*len(grids) + len(d.RowLabel) + len(d.Column)
+		for i, v := range d.Values {
+			size += len(v) + len(d.Cells[i])
+		}
+		if len(diffs) < limit && previewBytes+size <= 4<<20 {
+			diffs = append(diffs, d)
+			previewBytes += size
 		} else {
-			res.Truncated = true
+			limit = len(diffs)
+		}
+		if opts.OutputPath != "" {
+			if len(reportDiffs) < maxReportDiffs && reportBytes+size <= 96<<20 && !res.Truncated {
+				reportDiffs = append(reportDiffs, d)
+				reportBytes += size
+			} else {
+				res.Truncated = true
+			}
 		}
 		for _, si := range involvedSources(d) {
 			srcDiffs[si]++
@@ -221,8 +250,8 @@ func Run(ctx context.Context, opts Options, progress ProgressFunc) (*model.Compa
 				}
 				d.Present[si] = true
 				d.Values[si] = rowLabel
-				if keyMode == KeyAuto {
-					d.Cells[si] = cellRef(grids[si].sheet, p.keyCols[si][0], grids[si].rowNo[ri])
+				if keyMode == KeyAuto && keyColOf(p.keyCols, si) > 0 {
+					d.Cells[si] = cellRef(grids[si].sheet, keyColOf(p.keyCols, si), grids[si].rowNo[ri])
 				} else {
 					d.Cells[si] = fmt.Sprintf("%s!A%d", grids[si].sheet, grids[si].rowNo[ri])
 				}
@@ -239,16 +268,12 @@ func Run(ctx context.Context, opts Options, progress ProgressFunc) (*model.Compa
 				continue
 			}
 			first := u.sources[0]
-			firstRow := grids[first].rowNo[ins[first]]
-			want, err := valueAt(rd, grids[first], firstRow, u.cols[first], opts)
-			if err != nil {
-				continue
-			}
+			want := valueAt(grids[first], ins[first], u.cols[first], opts)
 			res.CellsCompared++
 			differs := false
 			for _, si := range u.sources[1:] {
-				got, gerr := valueAt(rd, grids[si], grids[si].rowNo[ins[si]], u.cols[si], opts)
-				if gerr != nil || got != want {
+				got := valueAt(grids[si], ins[si], u.cols[si], opts)
+				if got != want {
 					differs = true
 					break
 				}
@@ -332,16 +357,7 @@ func Run(ctx context.Context, opts Options, progress ProgressFunc) (*model.Compa
 		res.OutputPath = opts.OutputPath
 	}
 
-	limit := opts.MaxUIDiffs
-	if limit <= 0 {
-		limit = defaultMaxUIDiffs
-	}
-	if len(reportDiffs) > limit {
-		diffs = reportDiffs[:limit]
-		res.Truncated = true
-	} else {
-		diffs = reportDiffs
-	}
+	res.Truncated = res.Truncated || len(diffs) < res.DiffCount
 	res.Diffs = diffs
 	res.DurationMs = time.Since(started).Milliseconds()
 	emit(progress, "done", 1, 1, "")
@@ -495,8 +511,8 @@ func resolveKeys(grids []*grid, p *plan, opts Options, keyMode string) ([][]int,
 		}
 		out := make([][]int, len(grids))
 		ok := true
-		for _, si := range u.sources {
-			if !columnIsKey(grids[si], u.cols[si], opts) {
+		for si, g := range grids {
+			if u.cols[si] < 1 || u.cols[si] > g.width || !columnIsKey(g, u.cols[si], opts) {
 				ok = false
 				break
 			}
@@ -513,7 +529,7 @@ func columnIsKey(g *grid, col int, opts Options) bool {
 	if len(g.rows) == 0 {
 		return false
 	}
-	seen := make(map[string]struct{}, len(g.rows))
+	seen := make(map[string]struct{}, min(1024, len(g.rows)))
 	for _, row := range g.rows {
 		v := strings.TrimSpace(row[col-1])
 		if v == "" {
@@ -592,12 +608,12 @@ func keyColOf(keys [][]int, si int) int {
 }
 
 // valueAt returns the comparison form of a cell.
-func valueAt(rd *reader, g *grid, row, col int, opts Options) (string, error) {
-	v, err := rd.text(g.src, g.sheet, row, col)
-	if err != nil {
-		return "", err
+func valueAt(g *grid, ri, col int, opts Options) string {
+	v, ok := g.formatted[[2]int{ri, col - 1}]
+	if !ok {
+		v = g.rows[ri][col-1]
 	}
-	return normaliseValue(v, opts), nil
+	return normaliseValue(v, opts)
 }
 
 // normaliseValue folds differences that are not meaningful to a reader.
